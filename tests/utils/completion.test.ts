@@ -87,22 +87,40 @@ describe("getCompletionScript", () => {
     });
   });
 
-  describe("config's nested 'validate' subcommand", () => {
-    it("bash: offers 'validate' when completing right after 'config'", () => {
+  describe("config's nested 'validate'/'init' subcommands", () => {
+    it("bash: offers both 'validate' and 'init' when completing right after 'config'", () => {
       const script = getCompletionScript("bash");
-      const generateOffer = script.indexOf('compgen -W "validate"');
+      const generateOffer = script.indexOf('compgen -W "validate init"');
       expect(generateOffer).toBeGreaterThan(-1);
     });
 
-    it("zsh: offers 'validate' as a subcommand value", () => {
+    it("zsh: offers both as subcommand values", () => {
       const script = getCompletionScript("zsh");
-      expect(script).toContain("_values 'subcommand' 'validate'");
+      expect(script).toContain("_values 'subcommand' 'validate' 'init'");
     });
 
     it("fish: suggests 'validate' only after 'config' has been typed", () => {
       const script = getCompletionScript("fish");
       expect(script).toContain(
         '-n "__fish_seen_subcommand_from config; and not __fish_seen_subcommand_from validate" -a "validate"'
+      );
+    });
+
+    it("fish: suggests 'init' only after 'config' has been typed", () => {
+      const script = getCompletionScript("fish");
+      expect(script).toContain(
+        '-n "__fish_seen_subcommand_from config; and not __fish_seen_subcommand_from init" -a "init"'
+      );
+    });
+
+    it("fish: --force is offered once either subcommand has been seen", () => {
+      // A pre-existing limitation of this completion table, not new here:
+      // it has no notion of "this flag belongs to that specific
+      // subcommand", so --force gets offered under `config validate` too,
+      // even though only `init` actually has it.
+      const script = getCompletionScript("fish");
+      expect(script).toContain(
+        '-n "__fish_seen_subcommand_from config; and __fish_seen_subcommand_from validate init" -l force'
       );
     });
   });

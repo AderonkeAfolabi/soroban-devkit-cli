@@ -12,6 +12,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `sdev config init` — writes a starter `sdev.config.json` (`{ "network": "testnet" }`) in the current directory instead of requiring a hand-written one. Deliberately minimal rather than a fully filled-in scaffold with every documented field: a placeholder contract ID or alias would fail `sdev config validate`'s real strkey check the moment anyone ran it against their own untouched scaffold, which is a worse first impression than an honest, small, already-valid starting point. Refuses to overwrite an existing file; `--force` overwrites it anyway.
 - `demo/` — a walkthrough of every command against the live testnet deployments, with real captured output rather than illustrative snippets, plus `demo/run.sh` to reproduce it. The repo previously had no way for a reader to see the tool working without installing it, cloning the contracts and finding a deployed address themselves.
 
 - `sdev simulate`, `sdev decode`, `sdev monitor`, `sdev bindings generate` — the initial scaffold.

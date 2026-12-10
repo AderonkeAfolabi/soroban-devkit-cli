@@ -266,6 +266,23 @@ Verify it works by typing `sdev <tab>` (top-level commands) or `sdev monitor <ta
 
 ---
 
+### `sdev config init`
+
+Write a starter `sdev.config.json` in the current directory, instead of hand-writing one from the example below.
+
+```bash
+sdev config init
+```
+
+**Output:**
+```
+✔ Wrote sdev.config.json
+```
+
+Writes a minimal, already-valid file (`{ "network": "testnet" }`) rather than a fully filled-in scaffold — a placeholder contract ID or alias would fail `sdev config validate`'s real strkey check the moment anyone ran it against their own untouched scaffold. Add the other fields documented below as you need them. Refuses to overwrite an existing `sdev.config.json`; pass `--force` to overwrite it anyway.
+
+---
+
 ### `sdev config validate`
 
 Validate `sdev.config.json`'s shape and report any errors — a typo (an unknown network name, a non-integer `pollingIntervalMs`, a non-string alias) otherwise loads silently and only surfaces much later as an opaque error deep inside whatever command happened to use the bad field.
@@ -291,7 +308,7 @@ Exits `0` if the file is valid or missing (no config file is a valid state — e
 
 ## Common Options
 
-Not truly global — only the commands that actually talk to an RPC endpoint accept these (`simulate`, `monitor`, `bindings generate`, `chain`). `decode`, `completion`, and `config validate` don't touch the network at all and reject them with `error: unknown option` if passed.
+Not truly global — only the commands that actually talk to an RPC endpoint accept these (`simulate`, `monitor`, `bindings generate`, `chain`). `decode`, `completion`, and `config init`/`config validate` don't touch the network at all and reject them with `error: unknown option` if passed.
 
 | Flag | Description | Default | Commands |
 |------|-------------|---------|----------|

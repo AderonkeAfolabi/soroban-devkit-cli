@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Command } from "commander";
-import { parseConfig, validateConfig, CONFIG_FILE } from "../utils/config";
+import { parseConfig, validateConfig, CONFIG_FILE, SdevConfig } from "../utils/config";
 import { printSuccess, printError } from "../utils/format";
 
 /**
@@ -13,6 +13,22 @@ export function formatValidationResult(errors: string[]): string {
 }
 
 /**
+ * Build the content `sdev config init` writes to a fresh sdev.config.json.
+ * Public so it can be tested in isolation, without touching the filesystem.
+ *
+ * Deliberately minimal — just `network: "testnet"` — rather than a full
+ * scaffold with every documented field pre-filled. A placeholder contract
+ * ID or alias would fail `isValidContractId`'s real strkey check the
+ * moment someone ran `config validate` against their own untouched
+ * scaffold, which is a worse first impression than an honest, small,
+ * already-valid starting point.
+ */
+export function buildDefaultConfigContent(): string {
+  const defaultConfig: SdevConfig = { network: "testnet" };
+  return JSON.stringify(defaultConfig, null, 2) + "\n";
+}
+
+/**
  * Validate sdev.config.json's shape and report any errors.
  *
  * @example
@@ -21,7 +37,23 @@ export function formatValidationResult(errors: string[]): string {
  * ```
  */
 export function registerConfig(program: Command): void {
-  const config = program.command("config").description("Inspect and validate sdev.config.json");
+  const config = program.command("config").description("Create and validate sdev.config.json");
+
+  config
+    .command("init")
+    .description("Write a starter sdev.config.json in the current directory")
+    .option("--force", "Overwrite an existing sdev.config.json", false)
+    .action((opts) => {
+      const configPath = path.resolve(process.cwd(), CONFIG_FILE);
+      if (fs.existsSync(configPath) && !opts.force) {
+        printError(`${CONFIG_FILE} already exists — pass --force to overwrite it`);
+        process.exitCode = 1;
+        return;
+      }
+
+      fs.writeFileSync(configPath, buildDefaultConfigContent());
+      printSuccess(`Wrote ${CONFIG_FILE}`);
+    });
 
   config
     .command("validate")
