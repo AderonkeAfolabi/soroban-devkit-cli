@@ -1,7 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Command } from "commander";
-import { parseConfig, validateConfig, CONFIG_FILE, SdevConfig } from "../utils/config";
+import { isValidContractId } from "@soroban-devkit/core";
+import { parseConfig, validateConfig, addAlias, CONFIG_FILE, SdevConfig } from "../utils/config";
 import { printSuccess, printError } from "../utils/format";
 
 /**
@@ -37,7 +38,7 @@ export function buildDefaultConfigContent(): string {
  * ```
  */
 export function registerConfig(program: Command): void {
-  const config = program.command("config").description("Create and validate sdev.config.json");
+  const config = program.command("config").description("Create, edit, and validate sdev.config.json");
 
   config
     .command("init")
@@ -53,6 +54,37 @@ export function registerConfig(program: Command): void {
 
       fs.writeFileSync(configPath, buildDefaultConfigContent());
       printSuccess(`Wrote ${CONFIG_FILE}`);
+    });
+
+  config
+    .command("add-alias <name> <contractId>")
+    .description("Add or update one contract alias in sdev.config.json")
+    .action((name: string, contractId: string) => {
+      if (!isValidContractId(contractId)) {
+        printError(`"${contractId}" is not a valid contract ID`);
+        process.exitCode = 1;
+        return;
+      }
+
+      const configPath = path.resolve(process.cwd(), CONFIG_FILE);
+      let existing: SdevConfig = {};
+      if (fs.existsSync(configPath)) {
+        // Not loadConfig(): that would silently treat a malformed file as
+        // empty and happily overwrite it with just the new alias, erasing
+        // whatever the user actually had — the same reasoning as
+        // `validate`'s own choice of parseConfig over loadConfig.
+        const parsed = parseConfig(fs.readFileSync(configPath, "utf-8"));
+        if ("error" in parsed) {
+          printError(`${parsed.error} — fix it first, or run "sdev config init --force" to start over`);
+          process.exitCode = 1;
+          return;
+        }
+        existing = parsed.config;
+      }
+
+      const updated = addAlias(existing, name, contractId);
+      fs.writeFileSync(configPath, JSON.stringify(updated, null, 2) + "\n");
+      printSuccess(`Added alias "${name}" -> ${contractId}`);
     });
 
   config

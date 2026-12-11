@@ -65,9 +65,10 @@ export const COMMANDS: CommandSpec[] = [
   // `init`'s --force and `validate`'s no-flags both flatten into this one
   // list — completion has no notion of "this flag belongs to that specific
   // subcommand", so --force gets offered under `config validate` too. A
-  // pre-existing limitation of this table, not new to config having two
-  // subcommands with different flag sets.
-  { name: "config", subcommands: ["validate", "init"], flags: ["--force"] },
+  // pre-existing limitation of this table, not new to config having
+  // subcommands with different flag sets. add-alias takes <name> and
+  // <contractId> as positional arguments, not flags.
+  { name: "config", subcommands: ["validate", "init", "add-alias"], flags: ["--force"] },
 ];
 
 export function isSupportedShell(value: string): value is Shell {

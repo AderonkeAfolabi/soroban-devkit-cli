@@ -283,6 +283,25 @@ Writes a minimal, already-valid file (`{ "network": "testnet" }`) rather than a 
 
 ---
 
+### `sdev config add-alias`
+
+Add or update one contract alias in `sdev.config.json`, without hand-editing the file.
+
+```bash
+sdev config add-alias token CXXXXXX...
+```
+
+**Output:**
+```
+✔ Added alias "token" -> CXXXXXX...
+```
+
+Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases.
+
+See [Configuration File](#configuration-file) below for how `aliases` is actually used once set.
+
+---
+
 ### `sdev config validate`
 
 Validate `sdev.config.json`'s shape and report any errors — a typo (an unknown network name, a non-integer `pollingIntervalMs`, a non-string alias) otherwise loads silently and only surfaces much later as an opaque error deep inside whatever command happened to use the bad field.
@@ -349,6 +368,12 @@ sdev simulate --contract token --method balance --caller GXXXXXX...
 ```
 
 An unrecognized value is passed through unchanged, so this is purely additive — existing configs and raw contract IDs keep working exactly as before.
+
+`sdev config add-alias <name> <contractId>` adds or updates one alias without hand-editing the file — it validates `<contractId>` as a real strkey first, and merges into whatever's already there (creating `sdev.config.json` via `config init`'s minimal starting point if it doesn't exist yet) rather than overwriting the rest of the file:
+
+```bash
+sdev config add-alias token CXXXXXX...
+```
 
 `rpcHeaders` is sent with every RPC request — useful for a paid provider that requires an API key. Combine with `--rpc-url` (also available on `simulate`, `bindings generate`, and `monitor`) to point at that provider:
 

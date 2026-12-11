@@ -70,6 +70,16 @@ export function resolveContractId(idOrAlias: string, config: SdevConfig): string
   return config.aliases?.[idOrAlias] ?? idOrAlias;
 }
 
+/**
+ * Add or update one alias in a config, returning a new config object.
+ * Pure — no I/O — so it's testable without touching the filesystem; the
+ * actual read-modify-write around sdev.config.json lives in the `config
+ * add-alias` command. Never mutates `config` or `config.aliases`.
+ */
+export function addAlias(config: SdevConfig, name: string, contractId: string): SdevConfig {
+  return { ...config, aliases: { ...config.aliases, [name]: contractId } };
+}
+
 function isPlainStringRecord(value: unknown): value is Record<string, string> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;

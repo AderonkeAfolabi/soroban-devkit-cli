@@ -88,15 +88,15 @@ describe("getCompletionScript", () => {
   });
 
   describe("config's nested 'validate'/'init' subcommands", () => {
-    it("bash: offers both 'validate' and 'init' when completing right after 'config'", () => {
+    it("bash: offers 'validate', 'init', and 'add-alias' when completing right after 'config'", () => {
       const script = getCompletionScript("bash");
-      const generateOffer = script.indexOf('compgen -W "validate init"');
+      const generateOffer = script.indexOf('compgen -W "validate init add-alias"');
       expect(generateOffer).toBeGreaterThan(-1);
     });
 
-    it("zsh: offers both as subcommand values", () => {
+    it("zsh: offers all three as subcommand values", () => {
       const script = getCompletionScript("zsh");
-      expect(script).toContain("_values 'subcommand' 'validate' 'init'");
+      expect(script).toContain("_values 'subcommand' 'validate' 'init' 'add-alias'");
     });
 
     it("fish: suggests 'validate' only after 'config' has been typed", () => {
@@ -113,14 +113,21 @@ describe("getCompletionScript", () => {
       );
     });
 
-    it("fish: --force is offered once either subcommand has been seen", () => {
-      // A pre-existing limitation of this completion table, not new here:
-      // it has no notion of "this flag belongs to that specific
-      // subcommand", so --force gets offered under `config validate` too,
-      // even though only `init` actually has it.
+    it("fish: suggests 'add-alias' only after 'config' has been typed", () => {
       const script = getCompletionScript("fish");
       expect(script).toContain(
-        '-n "__fish_seen_subcommand_from config; and __fish_seen_subcommand_from validate init" -l force'
+        '-n "__fish_seen_subcommand_from config; and not __fish_seen_subcommand_from add-alias" -a "add-alias"'
+      );
+    });
+
+    it("fish: --force is offered once any config subcommand has been seen", () => {
+      // A pre-existing limitation of this completion table, not new here:
+      // it has no notion of "this flag belongs to that specific
+      // subcommand", so --force gets offered under `config validate` and
+      // `config add-alias` too, even though only `init` actually has it.
+      const script = getCompletionScript("fish");
+      expect(script).toContain(
+        '-n "__fish_seen_subcommand_from config; and __fish_seen_subcommand_from validate init add-alias" -l force'
       );
     });
   });

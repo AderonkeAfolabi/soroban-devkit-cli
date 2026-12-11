@@ -6,6 +6,7 @@ import {
   parseConfig,
   resolveContractId,
   validateConfig,
+  addAlias,
   CONFIG_FILE,
 } from "../../src/utils/config";
 
@@ -262,5 +263,41 @@ describe("validateConfig", () => {
       pollingIntervalMs: -1,
     });
     expect(errors.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("addAlias", () => {
+  const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
+  const REAL_MULTISIG_ID = "CCJZKGFUIHYBKZNGO4AW5HHYPJ4PLVYDJ2B342BLG3V5J23KI3CIAKUO";
+
+  it("adds an alias to a config with no existing aliases", () => {
+    const updated = addAlias({}, "token", REAL_TOKEN_ID);
+    expect(updated.aliases).toEqual({ token: REAL_TOKEN_ID });
+  });
+
+  it("adds an alias alongside existing ones, without dropping them", () => {
+    const updated = addAlias({ aliases: { token: REAL_TOKEN_ID } }, "multisig", REAL_MULTISIG_ID);
+    expect(updated.aliases).toEqual({ token: REAL_TOKEN_ID, multisig: REAL_MULTISIG_ID });
+  });
+
+  it("overwrites an existing alias of the same name", () => {
+    const updated = addAlias({ aliases: { token: REAL_TOKEN_ID } }, "token", REAL_MULTISIG_ID);
+    expect(updated.aliases).toEqual({ token: REAL_MULTISIG_ID });
+  });
+
+  it("leaves every other field untouched", () => {
+    const updated = addAlias(
+      { network: "mainnet", pollingIntervalMs: 5000 },
+      "token",
+      REAL_TOKEN_ID
+    );
+    expect(updated.network).toBe("mainnet");
+    expect(updated.pollingIntervalMs).toBe(5000);
+  });
+
+  it("does not mutate the config object passed in", () => {
+    const original = { aliases: { token: REAL_TOKEN_ID } };
+    addAlias(original, "multisig", REAL_MULTISIG_ID);
+    expect(original.aliases).toEqual({ token: REAL_TOKEN_ID });
   });
 });
