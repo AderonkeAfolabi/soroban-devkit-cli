@@ -358,4 +358,16 @@ describe("formatWatchBanner", () => {
       '◎ Watching CABC on mainnet for "mint" events (polling every 5000ms)'
     );
   });
+
+  it("reports multiple event names when eventFilter is an array, matching core's own array support", () => {
+    expect(formatWatchBanner([], "testnet", "adaptive", ["transfer", "mint"])).toBe(
+      '◎ Watching all contracts on testnet for "transfer", "mint" events (polling every adaptive)'
+    );
+  });
+
+  it("falls back to the unfiltered banner for an empty eventFilter array", () => {
+    expect(formatWatchBanner([], "testnet", "adaptive", [])).toBe(
+      "◎ Watching all contracts on testnet (polling every adaptive)"
+    );
+  });
 });

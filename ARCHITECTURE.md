@@ -150,7 +150,7 @@ echo "AAAAB..." | sdev decode
 
 ### `monitor`
 
-**Input:** `--contract` (repeatable), `--filter`, `--interval`, `--network`, `--rpc-url`, `--start-ledger`, `--json`
+**Input:** `--contract` (repeatable), `--filter` (repeatable — `core`'s `eventFilter` accepts `string | string[]`), `--interval`, `--network`, `--rpc-url`, `--start-ledger`, `--json`
 
 **Flow:**
 ```

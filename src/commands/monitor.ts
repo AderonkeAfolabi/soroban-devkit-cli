@@ -75,7 +75,7 @@ export function registerMonitor(program: Command): void {
     .command("monitor")
     .description("Watch Soroban contracts for events in real-time")
     .option("--contract <ids...>", "Contract IDs to watch (space-separated)")
-    .option("--filter <event>", "Filter by event name (matches first topic)")
+    .option("--filter <events...>", "Filter by event name(s) (matches first topic, space-separated)")
     .option(
       "--interval <ms>",
       "Polling interval in milliseconds (default: adaptive, calibrated from real ledger close cadence)"

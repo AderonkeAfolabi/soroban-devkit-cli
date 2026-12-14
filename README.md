@@ -199,6 +199,12 @@ sdev monitor \
 
 Press `Ctrl+C` to stop.
 
+`--filter` takes one or more event names (space-separated, like `--contract`) — any event matching any of them passes:
+
+```bash
+sdev monitor --network testnet --contract CXXXXXX... --filter transfer mint
+```
+
 Pass `--json` to print one JSON object per event instead — useful for piping into `jq` or another program without parsing the formatted output:
 
 ```bash

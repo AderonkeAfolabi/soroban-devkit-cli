@@ -110,10 +110,11 @@ export function formatWatchBanner(
   contractIds: string[],
   network: string,
   intervalLabel: string,
-  eventFilter?: string
+  eventFilter?: string | string[]
 ): string {
   const target = contractIds.length ? contractIds.join(", ") : "all contracts";
-  const filter = eventFilter ? ` for "${eventFilter}" events` : "";
+  const names = eventFilter ? (Array.isArray(eventFilter) ? eventFilter : [eventFilter]) : [];
+  const filter = names.length ? ` for ${names.map((n) => `"${n}"`).join(", ")} events` : "";
   return `◎ Watching ${target} on ${network}${filter} (polling every ${intervalLabel})`;
 }
 
