@@ -13,6 +13,16 @@ export interface SdevConfig {
   rpcHeaders?: Record<string, string>;
 }
 
+it('names the `network` field in the error message', () => {
+  const { network, ...configWithoutNetwork } = validConfig();
+
+  const result = validateConfig(configWithoutNetwork);
+
+  expect(result.ok).toBe(false);
+  const messages = result.errors.map((e: any) => e.message ?? String(e)).join('\n');
+  expect(messages).toMatch(/\bnetwork\b/i);
+});
+
 export const CONFIG_FILE = "sdev.config.json";
 
 /** Every field SdevConfig defines. Anything else in the file is a mistake. */
