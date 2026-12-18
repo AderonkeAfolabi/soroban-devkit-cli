@@ -23,6 +23,16 @@ const KNOWN_CONFIG_KEYS = [
   "aliases",
   "rpcHeaders",
 ] as const satisfies readonly (keyof SdevConfig)[];
+import { describe, it, expect } from 'vitest'; // or omit for Jest globals
+import { validateConfig } from './validate';   // adjust name and path
+
+describe('validation: missing network', () => {
+  it('names the `network` field in the error message', () => {
+    const { network, ...configWithoutNetwork } = validConfig(); // see helper below
+
+    expect(() => validateConfig(configWithoutNetwork)).toThrow(/\bnetwork\b/i);
+  });
+});
 
 /**
  * Parse raw sdev.config.json text. Pure — no I/O — so it's testable without
