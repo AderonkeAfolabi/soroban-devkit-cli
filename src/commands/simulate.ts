@@ -32,6 +32,7 @@ export function registerSimulate(program: Command): void {
     .option("--network <network>", "Network: mainnet | testnet | futurenet | local")
     .option("--rpc-url <url>", "Custom RPC endpoint (overrides --network)")
     .option("--json", "Output raw JSON")
+    // Happy path: load config and network, encode args, simulate the call, then print the result (or raw JSON when --json is set).
     .action(async (opts) => {
       try {
         const config = loadConfig();
