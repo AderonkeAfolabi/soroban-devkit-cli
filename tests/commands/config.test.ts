@@ -1,5 +1,13 @@
-import { formatValidationResult, buildDefaultConfigContent } from "../../src/commands/config";
-import { parseConfig, validateConfig } from "../../src/utils/config";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import { Command } from "commander";
+import {
+  formatValidationResult,
+  buildDefaultConfigContent,
+  registerConfig,
+} from "../../src/commands/config";
+import { parseConfig, validateConfig, CONFIG_FILE } from "../../src/utils/config";
 
 describe("formatValidationResult", () => {
   it("lists every error, one per line", () => {
@@ -43,5 +51,55 @@ describe("buildDefaultConfigContent", () => {
   it("is valid JSON with 2-space indentation, matching this project's style", () => {
     const content = buildDefaultConfigContent();
     expect(content).toBe(JSON.stringify(JSON.parse(content), null, 2) + "\n");
+  });
+});
+
+describe("config add-alias", () => {
+  const REAL_TOKEN_ID = "CCEQRERHTDQU5Q45JRBRWSFF6QS22TWRURAIOH27FK23ZPOB6YNXRHSX";
+  const REAL_MULTISIG_ID = "CCJZKGFUIHYBKZNGO4AW5HHYPJ4PLVYDJ2B342BLG3V5J23KI3CIAKUO";
+
+  let tmpDir: string;
+  let originalCwd: string;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "sdev-config-test-"));
+    originalCwd = process.cwd();
+    process.chdir(tmpDir);
+    jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.chdir(originalCwd);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    process.exitCode = undefined;
+  });
+
+  it("persists both aliases across two sequential calls", async () => {
+    const program = new Command();
+    registerConfig(program);
+
+    await program.parseAsync(["node", "sdev", "config", "add-alias", "token", REAL_TOKEN_ID]);
+    expect(process.exitCode).toBeUndefined();
+
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "config",
+      "add-alias",
+      "multisig",
+      REAL_MULTISIG_ID,
+    ]);
+    expect(process.exitCode).toBeUndefined();
+
+    const parsed = parseConfig(fs.readFileSync(path.join(tmpDir, CONFIG_FILE), "utf-8"));
+    expect("config" in parsed).toBe(true);
+    if ("config" in parsed) {
+      expect(parsed.config.aliases).toEqual({
+        token: REAL_TOKEN_ID,
+        multisig: REAL_MULTISIG_ID,
+      });
+    }
   });
 });
