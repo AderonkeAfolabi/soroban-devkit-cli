@@ -84,6 +84,13 @@ export function registerMonitor(program: Command): void {
     .option("--rpc-url <url>", "Custom RPC endpoint (overrides --network)")
     .option("--start-ledger <ledger>", "Start from this ledger sequence number")
     .option("--json", "Output one JSON object per event instead of a formatted line")
+    .addHelpText(
+      "after",
+      `
+Examples:
+  $ sdev monitor --network testnet --contract CCIHBZTH725SORDJYCH74HKP7GSSC52S6JT3BNH2JEQDLAKY5UXUSXST --filter transfer
+`
+    )
     .action(async (opts) => {
       try {
         const config = loadConfig();
