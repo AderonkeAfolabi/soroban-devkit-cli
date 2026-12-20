@@ -1,5 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Diagnostic, MetricSource, Reconciler } from './reconciliation';
+import * as fs from "fs";
+import * as path from "path";
+import { Network, isValidContractId } from "@soroban-devkit/core";
+import { isValidNetwork } from "./network";
 
 export interface SdevConfig {
   network?: Network;
@@ -11,16 +13,6 @@ export interface SdevConfig {
   rpcHeaders?: Record<string, string>;
 }
 
-it('names the `network` field in the error message', () => {
-  const { network, ...configWithoutNetwork } = validConfig();
-
-  const result = validateConfig(configWithoutNetwork);
-
-  expect(result.ok).toBe(false);
-  const messages = result.errors.map((e: any) => e.message ?? String(e)).join('\n');
-  expect(messages).toMatch(/\bnetwork\b/i);
-});
-
 export const CONFIG_FILE = "sdev.config.json";
 
 /** Every field SdevConfig defines. Anything else in the file is a mistake. */
@@ -31,16 +23,6 @@ const KNOWN_CONFIG_KEYS = [
   "aliases",
   "rpcHeaders",
 ] as const satisfies readonly (keyof SdevConfig)[];
-import { describe, it, expect } from 'vitest'; // or omit for Jest globals
-import { validateConfig } from './validate';   // adjust name and path
-
-describe('validation: missing network', () => {
-  it('names the `network` field in the error message', () => {
-    const { network, ...configWithoutNetwork } = validConfig(); // see helper below
-
-    expect(() => validateConfig(configWithoutNetwork)).toThrow(/\bnetwork\b/i);
-  });
-});
 
 /**
  * Parse raw sdev.config.json text. Pure — no I/O — so it's testable without
@@ -104,32 +86,66 @@ function isPlainStringRecord(value: unknown): value is Record<string, string> {
   }
   return Object.values(value).every((v) => typeof v === "string");
 }
-export const METRIC_SOURCES = Symbol('METRIC_SOURCES');
 
-const HOUR = 60 * 60 * 1000;
-/** Leaves time for in-flight events to land before a window is compared. */
-const SETTLE_MS = 15 * 60 * 1000;
+/**
+ * Validate a loaded SdevConfig's shape, returning a list of human-readable
+ * error messages (empty if the config is valid). loadConfig() itself never
+ * validates the fields it reads — a typo (an unknown network name, a
+ * non-integer pollingIntervalMs) previously loaded silently and only
+ * surfaced much later as an opaque error deep inside whatever command
+ * happened to use the bad field, far from where the actual mistake was.
+ */
+export function validateConfig(config: SdevConfig): string[] {
+  const errors: string[] = [];
 
-@Injectable()
-export class ReconciliationService {
-  private readonly logger = new Logger(ReconciliationService.name);
-  private readonly reconciler: Reconciler;
-
-  constructor(@Inject(METRIC_SOURCES) sources: MetricSource[]) {
-    this.reconciler = new Reconciler(sources);
-  }
-
-  /** Compares the last 24 settled hours. Call from your scheduler. */
-  async reconcileRecent(now = new Date()): Promise<Diagnostic[]> {
-    const to = new Date(now.getTime() - SETTLE_MS);
-    const from = new Date(to.getTime() - 24 * HOUR);
-    const results = await this.reconciler.run({ from, to });
-
-    for (const d of results) {
-      const line = JSON.stringify({ event: 'analytics_reconciliation', ...d });
-      if (d.status === 'discrepancy' || d.status === 'unavailable') this.logger.warn(line);
-      else if (d.recovered) this.logger.log(line);
+  // An unknown key is never read by anything, so a misspelling leaves the
+  // setting silently inactive — pollingInterval instead of pollingIntervalMs
+  // just falls back to adaptive polling, and alias instead of aliases leaves
+  // --contract passing the alias through as a literal contract ID.
+  for (const key of Object.keys(config)) {
+    if (!(KNOWN_CONFIG_KEYS as readonly string[]).includes(key)) {
+      errors.push(`${key}: unknown setting — valid keys are ${KNOWN_CONFIG_KEYS.join(", ")}`);
     }
-    return results;
   }
+
+  if (config.network !== undefined && !isValidNetwork(config.network)) {
+    errors.push(`network: "${config.network}" is not a valid network`);
+  }
+
+  if (config.pollingIntervalMs !== undefined) {
+    const value = config.pollingIntervalMs;
+    if (!Number.isInteger(value) || value <= 0) {
+      errors.push(`pollingIntervalMs: must be a positive integer, got ${value}`);
+    }
+  }
+
+  if (config.contracts !== undefined) {
+    if (!Array.isArray(config.contracts)) {
+      errors.push("contracts: must be an array of strings");
+    } else if (!config.contracts.every((c) => typeof c === "string")) {
+      errors.push("contracts: every entry must be a string");
+    } else {
+      for (const id of config.contracts) {
+        if (!isValidContractId(id)) {
+          errors.push(`contracts: "${id}" is not a valid contract ID`);
+        }
+      }
+    }
+  }
+
+  if (config.aliases !== undefined && !isPlainStringRecord(config.aliases)) {
+    errors.push("aliases: must be an object mapping alias names to contract ID strings");
+  } else if (config.aliases !== undefined) {
+    for (const [name, id] of Object.entries(config.aliases)) {
+      if (!isValidContractId(id)) {
+        errors.push(`aliases: "${name}" is set to "${id}", which is not a valid contract ID`);
+      }
+    }
+  }
+
+  if (config.rpcHeaders !== undefined && !isPlainStringRecord(config.rpcHeaders)) {
+    errors.push("rpcHeaders: must be an object mapping header names to string values");
+  }
+
+  return errors;
 }
